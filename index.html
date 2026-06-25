@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thế Giới Ẩm Thực - Thanh Toán VietQR</title>
+    <style>
+        /* Phong cách tổng thể */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        /* Cấu hình thông tin ngân hàng hiển thị (Không bắt buộc, chỉ để đẹp mặt) */
+        .bank-info-bar {
+            background-color: #2c3e50;
+            color: #fff;
+            text-align: center;
+            padding: 5px;
+            font-size: 0.85rem;
+        }
+
+        /* Thanh tiêu đề */
+        header {
+            background-color: #ff6b6b;
+            color: white;
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+
+        header p {
+            margin: 0.5rem 0 0 0;
+            font-style: italic;
+        }
+
+        /* Danh sách món ăn */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        /* Thẻ món ăn (Card) */
+        .food-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .food-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .food-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .food-info {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        .food-title {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.4rem;
+            color: #2c3e50;
+        }
+
+        .food-price {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .food-desc {
+            font-size: 0.95rem;
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+        }
+
+        /* Nút Mua Ngay */
+        .buy-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-align: center;
+        }
+
+        .buy-btn:hover {
+            background-color: #27ae60;
+        }
+
+        /* ----- GIAO DIỆN POPUP QR ----- */
+        .qr-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .qr-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+            max-width: 90%;
+            width: 340px;
+            position: relative;
+            transform: scale(0.8);
+            transition: all 0.3s ease;
+        }
+
+        .qr-modal.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-content h3 {
+            margin: 0 0 0.5rem 0;
+            color: #2c3e50;
+        }
+
+        .modal-price {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .qr-code-img {
+            width: 230px;
+            height: 230px;
+            margin: 0.5rem 0;
+            border: 1px solid #eee;
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .qr-hint {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+
+        .close-btn {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 0.6rem 2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            width: 100%;
+        }
+
+        .close-btn:hover {
+            background-color: #fa5252;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: #333;
+            color: white;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bank-info-bar">
+        💡 Hỗ trợ thanh toán quét mã VietQR tự động qua mọi ứng dụng Ngân hàng / MoMo
+    </div>
+
+    <header>
+        <h1>Góc Ẩm Thực Của Bạn</h1>
+        <p>Chọn món ăn yêu thích và bấm "Mua Ngay" để thanh toán</p>
+    </header>
+
+    <main class="container">
+        
+        <article class="food-card">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60" alt="Salad Ngũ Sắc" class="food-img">
+            <div class="food-info">
+                <h2 class="food-title">Salad Ngũ Sắc</h2>
+                <div class="food-price">75.000đ</div>
+                <p class="food-desc">Món ăn thanh mát từ rau củ tươi, ức gà áp chảo và sốt mè rang béo ngậy.</p>
+                <button class="buy-btn" data-name="Salad Ngu Sac" data-price="75000">Mua Ngay</button>
+            </div>
+        </article>
+
+        <article class="food-card">
+            <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500&auto=format&fit=crop&q=60" alt="Pizza Hải Sản" class="food-img">
+            <div class="food-info">
+                <h2 class="food-title">Pizza Hải Sản Viền Phô Mai</h2>
+                <div class="food-price">189.000đ</div>
+                <p class="food-desc">Đế bánh giòn rụm kết hợp với tôm, mực tươi rói và lớp phô mai mozzarella kéo sợi.</p>
+                <button class="buy-btn" data-name="Pizza Hai San" data-price="189000">Mua Ngay</button>
+            </div>
+        </article>
+
+        <article class="food-card">
+            <img src="https://images.unsplash.com/photo-1551024601-bec78aea704b?w=500&auto=format&fit=crop&q=60" alt="Bánh Donut" class="food-img">
+            <div class="food-info">
+                <h2 class="food-title">Bánh Donut Sô-cô-la</h2>
+                <div class="food-price">35.000đ</div>
+                <p class="food-desc">Món tráng miệng ngọt ngào với lớp phủ socola đậm vị và cốm màu bắt mắt.</p>
+                <button class="buy-btn" data-name="Banh Donut Socola" data-price="35000">Mua Ngay</button>
+            </div>
+        </article>
+
+    </main>
+
+    <div class="qr-modal" id="qrModal">
+        <div class="modal-content">
+            <h3 id="modalFoodName">Tên Món Ăn</h3>
+            <div class="modal-price" id="modalFoodPrice">0đ</div>
+            
+            <img src="" alt="Mã QR Thanh Toán" class="qr-code-img" id="modalQrImg">
+            
+            <p class="qr-hint">
+                Mở App Ngân hàng hoặc MoMo quét mã này.<br>
+                Hệ thống tự điền <strong>Số tiền</strong> và <strong>Nội dung</strong>.
+            </p>
+            <button class="close-btn" id="closeBtn">Đóng</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 Góc Ẩm Thực. Mọi quyền được bảo lưu.</p>
+    </footer>
+
+    <script>
+        // === 🛠️ BƯỚC CẤU HÌNH: ĐIỀN THÔNG TIN NGÂN HÀNG CỦA BẠN VÀO ĐÂY ===
+        const BANK_ID = "MB";          // Tên ngân hàng viết tắt (Ví dụ: MB, VCB, TCB, ACB, ICB...)
+        const ACCOUNT_NO = "123456789"; // Số tài khoản ngân hàng của bạn
+        const ACCOUNT_NAME = "NGUYEN VAN A"; // Tên chủ tài khoản (Viết hoa không dấu)
+        // =================================================================
+
+        const buyButtons = document.querySelectorAll('.buy-btn');
+        const qrModal = document.getElementById('qrModal');
+        const modalFoodName = document.getElementById('modalFoodName');
+        const modalFoodPrice = document.getElementById('modalFoodPrice');
+        const modalQrImg = document.getElementById('modalQrImg');
+        const closeBtn = document.getElementById('closeBtn');
+
+        buyButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.stopPropagation(); // Ngăn sự kiện click lan ra ngoài
+                
+                const foodName = button.getAttribute('data-name');
+                const price = button.getAttribute('data-price');
+                
+                // Hiển thị thông tin lên Popup
+                modalFoodName.textContent = "Thanh toán: " + button.parentElement.querySelector('.food-title').textContent;
+                modalFoodPrice.textContent = button.parentElement.querySelector('.food-price').textContent;
+                
+                // Nội dung chuyển khoản tự động (Ví dụ: Mua Banh Donut Socola)
+                const textMessage = encodeURIComponent("Mua " + foodName);
+                
+                // Tạo link VietQR tự động bằng API miễn phí
+                // Công thức: https://img.vietqr.io/image/<BANK_ID>-<ACCOUNT_NO>-compact2.jpg?amount=<PRICE>&addInfo=<MESSAGE>&accountName=<NAME>
+                const vietQrUrl = `https://img.vietqr.io/image/${BANK_ID}-${ACCOUNT_NO}-compact2.jpg?amount=${price}&addInfo=${textMessage}&accountName=${encodeURIComponent(ACCOUNT_NAME)}`;
+                
+                // Đưa link QR vào thẻ ảnh
+                modalQrImg.src = vietQrUrl;
+                
+                // Hiện popup
+                qrModal.classList.add('show');
+            });
+        });
+
+        // Đóng popup khi bấm nút Đóng
+        closeBtn.addEventListener('click', () => {
+            qrModal.classList.remove('show');
+        });
+
+        // Đóng popup khi bấm ra ngoài vùng trắng
+        qrModal.addEventListener('click', (e) => {
+            if (e.target === qrModal) {
+                qrModal.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
